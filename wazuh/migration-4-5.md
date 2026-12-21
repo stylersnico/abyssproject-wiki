@@ -2,7 +2,7 @@
 title: Migrer Wazuh 4.14 vers 5.0 sur place
 description: Procédure de migration sur la même machine (export, réinstallation, import) et ce que la 5.0 ne fait plus
 published: true
-date: 2026-12-18T15:22:44.150Z
+date: 2026-12-21T06:59:58.358Z
 tags: wazuh, siem
 editor: markdown
 dateCreated: 2026-12-18T15:22:44.150Z
@@ -174,6 +174,21 @@ Pièges rencontrés :
 - Le FIM planifié des agents 5.0 ne produit plus de findings, seulement l'état FIM. Seuls les dossiers en temps réel déclenchent des findings.
 - OpenSearch limite à **10 détecteurs** par défaut (14 nécessaires ici). Le délai de synchronisation des contenus (60 s par défaut) était trop court pour plus de 600 règles : passé à 900 s.
 - Un saut de ligne dans un titre d'alerte faisait planter le script de mail.
+
+### Le bruit que la 4.x n'avait pas
+
+Après la migration : environ 220 000 findings par jour, contre environ 36 000 en 4.x, surtout à cause de règles standard de la 5.0 qui n'existaient pas en 4.x. Après épuration : environ 32 000 par jour.
+
+| Source | Volume | Traitement |
+|---|---|---|
+| Vulnérabilités (`wazuh-vd`) : un finding par CVE et par paquet à chaque scan | ~50 000/jour | détecteur désactivé via l'API Security Analytics (l'intégration est protégée). Mémorisé dans les « user overrides » du content manager, survit aux synchros. Les vulnérabilités restent dans l'index d'état (dashboard et mail CVE inchangés) |
+| Sysmon 13 : chaque écriture registre (svchost, Veeam, lsass/SAM, W32Time) | | filtres ciblés |
+| Unités systemd de journald (une par connexion de l'agent CheckMK), fichiers temporaires root de mkinitramfs, SSH local de CheckMK, AppArmor sur `who` | | filtres ciblés |
+| Doublons FIM (règle standard + règle 4.x migrée) | | gardés volontairement |
+| Blocages Naxsi (100201 à 100206) | | passés en informational ; 100208 reste high, le moniteur 100207 mail toujours |
+
+> Un changement de niveau de règle ne s'applique aux nouveaux findings qu'après un redémarrage de `wazuh-indexer` (cache de règles de Security Analytics).
+{.is-warning}
 
 ## Passage des agents en 5.0
 
