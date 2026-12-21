@@ -2,7 +2,7 @@
 title: Migrating Wazuh 4.14 to 5.0 in place
 description: In-place migration on the same machine (export, reinstall, import) and what 5.0 no longer does
 published: true
-date: 2026-12-18T15:23:13.712Z
+date: 2026-12-21T07:00:39.071Z
 tags: wazuh, siem
 editor: markdown
 dateCreated: 2026-12-18T15:23:13.712Z
@@ -174,6 +174,21 @@ Pitfalls:
 - Scheduled FIM on 5.0 agents no longer produces findings, only the FIM state. Only realtime directories raise findings.
 - OpenSearch allows **10 detectors** by default (14 needed here). The content sync timeout (60 s by default) was too short for over 600 rules: raised to 900 s.
 - A newline in an alert title crashed the mail script.
+
+### Noise 4.x never had
+
+After the migration: about 220,000 findings a day, against about 36,000 in 4.x, mostly from 5.0 stock rules that did not exist in 4.x. After cleanup: about 32,000 a day.
+
+| Source | Volume | Handling |
+|---|---|---|
+| Vulnerabilities (`wazuh-vd`): one finding per CVE and package at every scan | ~50,000/day | detector disabled through the Security Analytics API (the integration is protected). Stored in the content manager "user overrides", survives syncs. Vulnerabilities stay in the state index (dashboard and CVE mail unchanged) |
+| Sysmon 13: every registry write (svchost, Veeam, lsass/SAM, W32Time) | | targeted filters |
+| journald systemd units (one per CheckMK agent connection), root temp files from mkinitramfs, CheckMK local SSH, AppArmor on `who` | | targeted filters |
+| FIM duplicates (stock rule + migrated 4.x rule) | | kept on purpose |
+| Naxsi blocks (100201 to 100206) | | lowered to informational; 100208 stays high, monitor 100207 still mails |
+
+> A rule level change only applies to new findings after a `wazuh-indexer` restart (Security Analytics rule cache).
+{.is-warning}
 
 ## Upgrading agents to 5.0
 
